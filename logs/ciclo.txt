@@ -1,0 +1,6 @@
+== rede n1 lambda 0.4 épocas 6 lr 0.0007 dados dados/g0.bin
+padrões mudados por lance simples: 3.29
+padrões vistos 15786, usados 10503
+2124949 posições (53123 validação), 7698208 parâmetros
+época 0 treino 0.000000 | val 5+ peças 0.032077 | 5-8 0.061506 9-12 0.025221 13-16 0.022169 17-20 0.021346 21+ 0.023126
+época 1 treino 0.022668 | val 5+ peças 0.020090 | 5-8 0.021353 9-12 0.017906 13-16 0.019862 17-20 0.020767 21+ 0.022561

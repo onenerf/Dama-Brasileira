@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1f23">
+<title>Damas Brasileiras — motor sugere as pretas</title>
+<meta name="claude:search" content="Tabuleiro de damas brasileiras (regras oficiais, 64 casas) para celular em que a pessoa joga com as duas cores. Um motor forte com rede neural sugere, com uma seta, o melhor lance das pretas e avisa quando já pode jogar. Dama voadora, lei da maioria, empates por 20 lances de dama, 3 repetições e finais de 5 lances.">
+<style>
+:root{
+  --bg:#f4f1ea; --fg:#1d1f23; --muted:#6b6f76; --panel:#ffffff; --line:#ddd6c8;
+  --light:#efe3c8; --dark:#9c6b43; --sel:#ffd54a; --dot:rgba(20,120,60,.75); --cap:#e53935;
+  --black1:#2a2a2e; --black2:#0d0d10; --red1:#e0473c; --red2:#9f1c14; --crown:#ffd54a;
+  --arrow:#1e88e5; --arrow2:#ff9800; --arrowok:#12a150; --btn:#e9e3d6; --btnfg:#1d1f23; --accent:#1e88e5;
+}
+html.dark{
+  --bg:#15171a; --fg:#e8e6e1; --muted:#9aa0a6; --panel:#1f2226; --line:#30343a;
+  --light:#c9b38f; --dark:#6b4a2f; --btn:#2a2e34; --btnfg:#e8e6e1;
+  --black1:#3a3a40; --black2:#000;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15px/1.35 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+button svg{display:block;margin:auto}
+header{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650;letter-spacing:.2px}
+button{font:inherit;color:var(--btnfg);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:active{filter:brightness(.92)}
+button.primary{background:var(--accent);color:#fff;border-color:transparent}
+.row{display:flex;gap:6px;align-items:center}
+.clocks{display:flex;gap:6px;margin:6px 0}
+.clock{flex:1;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.clock b{font-size:20px}
+.clock.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.clock.zero b{color:var(--cap);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sw.b{background:var(--black1);border:1px solid #000}.sw.r{background:var(--red1);border:1px solid var(--red2)}
+#boardWrap{position:relative;width:100%;aspect-ratio:1/1;touch-action:manipulation;user-select:none}
+#board{width:100%;height:100%;display:block;border-radius:6px}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-top:6px;font-size:13.5px}
+.info .muted{color:var(--muted)}
+#msg{min-height:20px;font-weight:600}
+#msg.cap{color:var(--cap)}
+#changed{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--arrow2);color:#000;font-size:12px;opacity:0;transition:opacity .25s}
+#changed.on{opacity:1}
+#ready{display:none;margin-left:8px;padding:1px 8px;border-radius:7px;background:var(--arrowok);color:#fff;font-size:13px;font-weight:650}
+#ready.on{display:inline-block}
+.arrow.ok{--arrow:var(--arrowok)}
+.bar{display:flex;gap:6px;margin-top:6px}
+.bar button{flex:1}
+#logBox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:21;padding:16px}
+#logBox.on{display:flex}
+#logBox .card{max-width:520px;text-align:left}
+#logTxt{width:100%;height:55vh;font:12px/1.35 ui-monospace,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px;box-sizing:border-box}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#overlay.on{display:flex}
+.card{background:var(--panel);color:var(--fg);border-radius:14px;padding:16px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.35);text-align:center}
+.card h2{margin:0 0 6px;font-size:18px}
+.card .row{justify-content:center;margin-top:12px}
+.card button{flex:1}
+#endMsg{display:none;margin-top:6px;padding:9px 10px;border-radius:10px;background:var(--accent);color:#fff;font-weight:650;text-align:center}
+#endMsg.on{display:block}
+.arrow{transition:opacity .2s}
+.arrow.pulse path,.arrow.pulse polygon{animation:pulse 1s ease-out}
+@keyframes pulse{0%{stroke:var(--arrow2);fill:var(--arrow2);stroke-width:22}100%{}}
+/* tela cheia */
+#fsBar{display:none}
+body.fs #app{max-width:none;padding:0;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body.fs header,body.fs .info,body.fs .bar,body.fs #endMsg,body.fs .clocks{display:none!important}
+body.fs #fsBar{display:flex;align-items:center;gap:4px;width:var(--bs);height:44px;flex:0 0 44px;padding:0 2px}
+body.fs #fsBar .mini{flex:1;font-size:12px;display:flex;align-items:center;gap:4px;padding:0 6px;height:26px;border-radius:7px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums;justify-content:space-between}
+body.fs #fsBar .mini.active{border-color:var(--accent)}
+body.fs #fsBar .mini.ok{border-color:var(--arrowok);box-shadow:0 0 0 1px var(--arrowok) inset}
+body.fs #fsBar .mini.zero b{color:var(--cap);animation:blink .6s steps(2) infinite}
+body.fs #fsBar button{min-height:44px;min-width:44px;padding:0 6px;font-size:12px;background:transparent;border:none;color:var(--muted)}
+body.fs #fsBar button span{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+body.fs #boardWrap{width:var(--bs);height:var(--bs);flex:0 0 auto}
+body.fs #board{border-radius:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Damas Brasileiras</h1>
+    <button id="btnTheme" title="Tema claro/escuro" aria-label="Tema"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+    <button id="btnFs" title="Tela cheia" aria-label="Tela cheia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </header>
+  <div class="clocks">
+    <div class="clock" id="clkR"><span><i class="sw r"></i>Vermelhas</span><b id="tR">15.0</b></div>
+    <div class="clock" id="clkB"><span><i class="sw b"></i>Pretas</span><b id="tB">12.0</b></div>
+  </div>
+  <div id="fsBar">
+    <div class="mini" id="fR"><span><i class="sw r"></i></span><b id="fRt">15</b></div>
+    <button id="btnUndoFs" aria-label="Desfazer jogada"><span>↶ Desfazer</span></button>
+    <div class="mini" id="fB"><span><i class="sw b"></i></span><b id="fBt">12</b></div>
+    <button id="btnFsExit" aria-label="Sair da tela cheia"><span>✕</span></button>
+  </div>
+  <div id="boardWrap"><svg id="board" viewBox="0 0 800 800" aria-label="Tabuleiro"></svg></div>
+  <div id="endMsg"></div>
+  <div class="info">
+    <div><span id="msg">—</span><span id="ready"></span></div>
+    <div><span class="muted">Peças:</span> <i class="sw b"></i>Pretas <b id="ptsB">12</b> × <b id="ptsR">12</b> Vermelhas<i class="sw r" style="margin-left:6px"></i></div>
+    <div><span class="muted">Empate:</span> <span id="kcv">—</span></div>
+    <div><span class="muted">Última busca das pretas:</span> <span id="eng">—</span><span id="changed">mudou</span></div>
+    <div><span class="muted">Memória:</span> <span id="memv">0</span> <span class="muted">posições aprendidas</span> <span id="learnv"></span></div>
+  </div>
+  <div class="bar">
+    <button id="btnUndo">↶ Desfazer jogada</button>
+    <button id="btnNew">Nova partida</button>
+  </div>
+  <div class="bar">
+    <button id="btnLog">Copiar partida</button>
+    <button id="btnLogs">Partidas salvas</button>
+  </div>
+</div>
+<div id="logBox"><div class="card">
+  <h2 id="logTitle">Partida</h2>
+  <div class="muted" id="logHint" style="font-size:13px;margin-bottom:6px"></div>
+  <textarea id="logTxt" readonly></textarea>
+  <div class="row" style="display:flex;gap:6px;margin-top:8px"><button id="logCopy" class="primary">Copiar</button><button id="logClose">Fechar</button></div>
+</div></div>
+<div id="overlay"><div class="card">
+  <h2>Quem começa?</h2>
+  <div class="muted" style="font-size:13px">Você joga com as duas cores. O motor só sugere o lance das pretas.</div>
+  <div class="row"><button id="startB"><i class="sw b"></i>Pretas</button><button id="startR"><i class="sw r"></i>Vermelhas</button></div>
+</div></div>
+
+<script id="engineSrc">
+/*__ENGINE__*/
+</script>
+<script id="workerSrc" type="text/plain">
+/*__WORKER__*/
+</script>
+<script>
+(function(){
+'use strict';
+const D = window.Dama;
+const $ = id => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const TURN_MS_B = 12000, TURN_MS_R = 15000; // pretas 12 s, vermelhas 15 s
+// seta aparece logo após o lance das vermelhas: assim que a busca chega à profundidade 14 (ou 0,4 s)
+const ARROW_MIN_DEPTH = 14, ARROW_MAX_WAIT_MS = 400;
+// "pode jogar": o mesmo lance ficou em 1º por 4 níveis seguidos de profundidade, a nota não caiu e já foram vistas posições suficientes;
+// depois de READY_SOFT_MS bastam 2 níveis; só as posições realmente difíceis vão até READY_MAX_MS. Medido com "tool match" e as opções TM/TMN (RELATORIO, seção 12)
+const READY_STABLE = 4, READY_DROP = 15, READY_NODES = 8e6, READY_DEEP = 24, READY_KNOWN = 20, READY_SOFT_MS = 4000, READY_MAX_MS = 7000; // READY_KNOWN: basta esta profundidade se ela veio quase sem cálculo (posição do livro, da memória ou já estudada no tempo das vermelhas)
+
+// ---------- preferências ----------
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('damabr.prefs') || '{}') || {}; } catch (e) { return {}; } })();
+function savePrefs() { try { localStorage.setItem('damabr.prefs', JSON.stringify(prefs)); } catch (e) {} }
+if (prefs.dark === undefined) { const t = document.documentElement.getAttribute('data-theme'); if (t) prefs.dark = t === 'dark'; else { try { prefs.dark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { prefs.dark = false; } } }
+document.documentElement.classList.toggle('dark', !!prefs.dark);
+
+// ---------- motor: N Web Workers de Blob (raiz dividida, TT separadas); plano B na thread principal ----------
+let backend = null, workerMode = 'worker';
+function makeBackend(onMsg) {
+  const hc = navigator.hardwareConcurrency || 2;
+  // com memória compartilhada (app instalado / GitHub Pages) todos os núcleos pensam na mesma tabela; sem ela, cada worker fica com parte dos lances
+  let memory = null; const nSh = Math.max(2, Math.min(5, hc - 2));
+  try { if (self.crossOriginIsolated && hc >= 4 && !self.DAMA_NO_SHARED) memory = new WebAssembly.Memory({ initial: 384, maximum: 3200, shared: true }); } catch (e) { memory = null; }
+  const want = memory ? nSh : Math.max(1, Math.min(3, hc - 1));
+  const src = $('engineSrc').textContent + '\n' + $('workerSrc').textContent + '\nworkerMain(self, self.Dama, 120);';
+  const list = [], queue = [];
+  let failed = false, ready = !memory, stopw = 0;
+  const send = f => list.forEach((w, k) => w.postMessage(f(k)));
+  try {
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    for (let k = 0; k < want; k++) {
+      const w = new Worker(url);
+      w.onmessage = ev => {
+        if (ev.data.type === 'sharedReady') { for (let j = 1; j < want; j++) list[j].postMessage({ cmd: 'init', ttBits: 23, shared: { memory, n: want, k: j, th: ev.data.th } }); stopw = ev.data.stopw; ready = true; queue.splice(0).forEach(send); return; }
+        onMsg(k, ev.data);
+      };
+      w.onerror = ev => { try { ev.preventDefault(); } catch (e) {} fail(); };
+      list.push(w);
+      if (!memory) w.postMessage({ cmd: 'init', ttBits: 22 });
+    }
+    if (memory) list[0].postMessage({ cmd: 'init', ttBits: 23, shared: { memory, n: want, k: 0 } });
+  } catch (e) { list.forEach(w => { try { w.terminate(); } catch (x) {} }); return fallbackBackend(onMsg); }
+  function fail() {
+    if (failed) return; failed = true;
+    list.forEach(w => { try { w.terminate(); } catch (x) {} });
+    if (memory) { console.warn('memória compartilhada falhou, usando workers separados'); self.DAMA_NO_SHARED = true; backend = makeBackend(onMsg); }
+    else { console.warn('worker falhou, usando plano B'); backend = fallbackBackend(onMsg); }
+    startThinking();
+  }
+  // halt: para na hora a busca compartilhada (ela não é fatiada); os 'go' seguintes levam o número novo
+  const b = { n: list.length, shared: !!memory, gen: 0, halt() { if (stopw) { const a = new Int32Array(memory.buffer); b.gen = Atomics.add(a, stopw >> 2, 1) + 1; } }, post: f => { if (ready) send(f); else queue.push(f); } };
+  memSendAll(b);
+  return b;
+}
+function fallbackBackend(onMsg) {
+  workerMode = 'principal';
+  // a mesma lógica do worker, rodando em fatias curtas na thread principal
+  const port = { postMessage: m => setTimeout(() => onMsg(0, m), 0), onmessage: null };
+  new Function('port', 'D', $('workerSrc').textContent + '\nworkerMain(port, D, 40);')(port, D);
+  port.onmessage({ data: { cmd: 'init', ttBits: 20 } });
+  const b = { n: 1, gen: 0, halt() {}, post: f => port.onmessage({ data: f(0) }) };
+  memSendAll(b);
+  return b;
+}
+
+// ---------- memória de aprendizado (fica no aparelho, entre partidas) ----------
+// Cada entrada: [chave1, chave2, nota, profundidade, lance]. O motor consulta essa memória em toda a busca.
+const MEM_KEY = 'damabr.memoria.v1', MEM_MAX = 40000, LEARN_MS = 1500;
+const mem = new Map();
+(() => { try { const a = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); for (let i = 0; i + 4 < a.length; i += 5) mem.set(a[i] + ',' + a[i + 1], a.slice(i, i + 5)); } catch (e) {} })();
+// memória de fábrica: aberturas analisadas a fundo no computador (não substitui entradas mais profundas)
+const MEM_SEED = /*__SEED__*/[];
+for (let i = 0; i + 4 < MEM_SEED.length; i += 5) { const e = MEM_SEED.slice(i, i + 5), k = e[0] + ',' + e[1], o = mem.get(k); if (!o || o[3] < e[3]) mem.set(k, e); }
+function memFlat() { const a = []; mem.forEach(e => a.push(e[0], e[1], e[2], e[3], e[4])); return a; }
+let memT = 0;
+function memSave() {
+  clearTimeout(memT);
+  memT = setTimeout(() => {
+    if (mem.size > MEM_MAX) { const arr = [...mem.values()].sort((x, y) => y[3] - x[3]).slice(0, MEM_MAX); mem.clear(); arr.forEach(e => mem.set(e[0] + ',' + e[1], e)); }
+    try { localStorage.setItem(MEM_KEY, JSON.stringify(memFlat())); } catch (e) {}
+  }, 800);
+}
+function memAdd(e) {
+  if (!e || !(e[3] >= 8)) return;
+  const k = e[0] + ',' + e[1], o = mem.get(k);
+  if (o && o[3] > e[3]) return;
+  mem.set(k, e); memSave();
+  if (backend) backend.post(() => ({ cmd: 'learnAdd', e }));
+  $('memv').textContent = mem.size;
+}
+function memSendAll(b) { b.post(() => ({ cmd: 'learnLoad', arr: memFlat() })); }
+
+// ---------- estado ----------
+const rules = D.createEngine({ ttBits: 8 });
+const game = D.createGame(rules);
+const st = {
+  started: false, sel: null, prefix: [], legal: [], over: null,
+  searchId: 0, thinking: false, latest: null, shownKey: 0, arrowShown: false, arrowMove: null,
+  turnStart: 0, clockZero: false, lastInfo: null,
+};
+
+function snapshot() { return game.snapshot(); }
+function sync() { game.sync(); }
+
+// ---------- desenho ----------
+const svg = $('board');
+function sqXY(sq) { const r = sq >> 3, c = sq & 7; return [c * 100 + 50, (7 - r) * 100 + 50]; }
+function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+function render() {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const defs = el('defs', {}, svg);
+  const gB = el('radialGradient', { id: 'gb', cx: '40%', cy: '35%', r: '70%' }, defs);
+  el('stop', { offset: '0', 'stop-color': 'var(--black1)' }, gB); el('stop', { offset: '1', 'stop-color': 'var(--black2)' }, gB);
+  const gR = el('radialGradient', { id: 'gr', cx: '40%', cy: '35%', r: '70%' }, defs);
+  el('stop', { offset: '0', 'stop-color': 'var(--red1)' }, gR); el('stop', { offset: '1', 'stop-color': 'var(--red2)' }, gR);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    el('rect', { x: c * 100, y: (7 - r) * 100, width: 100, height: 100, fill: ((r + c) & 1) ? 'var(--light)' : 'var(--dark)' }, svg);
+  }
+  // coordenadas discretas
+  for (let c = 0; c < 8; c++) { const t = el('text', { x: c * 100 + 92, y: 794, 'font-size': 16, 'text-anchor': 'end', fill: 'rgba(0,0,0,.35)' }, svg); t.textContent = 'abcdefgh'[c]; }
+  for (let r = 0; r < 8; r++) { const t = el('text', { x: 5, y: (7 - r) * 100 + 18, 'font-size': 16, fill: 'rgba(0,0,0,.35)' }, svg); t.textContent = r + 1; }
+
+  const b = Array.from(rules.board);
+  const capturing = new Set();
+  let movingTo = -1, movingPiece = 0;
+  if (st.sel !== null) {
+    if (st.prefix.length) {
+      movingPiece = b[st.sel]; b[st.sel] = 0;
+      movingTo = st.prefix[st.prefix.length - 1];
+      const cand = candidates();
+      if (cand.length) cand[0].caps.slice(0, st.prefix.length).forEach(c => capturing.add(c));
+      b[movingTo] = movingPiece;
+    }
+    const [x, y] = sqXY(st.prefix.length ? movingTo : st.sel);
+    el('rect', { x: x - 50, y: y - 50, width: 100, height: 100, fill: 'var(--sel)', opacity: .55 }, svg);
+  }
+  // peças que podem/devem capturar
+  if (!st.over && st.started && st.sel === null && st.legal.length && st.legal[0].caps.length) {
+    const froms = new Set(st.legal.map(m => m.from));
+    froms.forEach(f => { const [x, y] = sqXY(f); el('circle', { cx: x, cy: y, r: 46, fill: 'none', stroke: 'var(--cap)', 'stroke-width': 5, 'stroke-dasharray': '10 7' }, svg); });
+  }
+  for (let sq = 0; sq < 64; sq++) {
+    const p = b[sq]; if (!p) continue;
+    const [x, y] = sqXY(sq);
+    const g = el('g', { opacity: capturing.has(sq) ? .35 : 1 }, svg);
+    el('circle', { cx: x, cy: y + 4, r: 38, fill: 'rgba(0,0,0,.35)' }, g);
+    el('circle', { cx: x, cy: y, r: 38, fill: p > 0 ? 'url(#gb)' : 'url(#gr)', stroke: p > 0 ? '#000' : 'var(--red2)', 'stroke-width': 2 }, g);
+    el('circle', { cx: x, cy: y, r: 27, fill: 'none', stroke: p > 0 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.28)', 'stroke-width': 3 }, g);
+    if (Math.abs(p) === 2) {
+      el('path', { d: `M${x - 20} ${y + 11} L${x - 22} ${y - 11} L${x - 10} ${y - 1} L${x} ${y - 16} L${x + 10} ${y - 1} L${x + 22} ${y - 11} L${x + 20} ${y + 11} Z`, fill: 'var(--crown)', stroke: '#7a5b00', 'stroke-width': 2 }, g);
+    }
+  }
+  // destinos possíveis
+  if (st.sel !== null) {
+    const nexts = nextSquares();
+    nexts.forEach(t => { const [x, y] = sqXY(t); el('circle', { cx: x, cy: y, r: 15, fill: st.legal[0] && st.legal[0].caps.length ? 'var(--cap)' : 'var(--dot)' }, svg); });
+  }
+  if (st.arrowShown && st.arrowMove) drawArrow(st.arrowMove, st.pulse);
+  st.pulse = false;
+}
+
+function drawArrow(m, pulse) {
+  const pts = [m.from].concat(m.path).map(sqXY);
+  const g = el('g', { class: 'arrow' + (pulse ? ' pulse' : '') + (st.ready ? ' ok' : ''), 'pointer-events': 'none', opacity: .88 }, svg);
+  // encurta o último segmento para a ponta
+  const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1];
+  const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const head = 34, ex = x2 - ux * head * .8, ey = y2 - uy * head * .8;
+  const dd = pts.slice(0, -1).map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ') + ` L${ex} ${ey}`;
+  el('path', { d: dd, fill: 'none', stroke: 'var(--arrow)', 'stroke-width': 14, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+  const px = -uy, py = ux;
+  el('polygon', { points: `${x2},${y2} ${ex - ux * 6 + px * 22},${ey - uy * 6 + py * 22} ${ex - ux * 6 - px * 22},${ey - uy * 6 - py * 22}`, fill: 'var(--arrow)', stroke: 'var(--arrow)', 'stroke-width': 4, 'stroke-linejoin': 'round' }, g);
+  el('circle', { cx: pts[0][0], cy: pts[0][1], r: st.ready ? 20 : 11, fill: 'var(--arrow)' }, g);
+  if (st.ready) el('path', { d: `M${pts[0][0] - 9} ${pts[0][1]} l6 7 l12 -13`, fill: 'none', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+}
+
+// ---------- seleção / jogada por toque ----------
+function candidates() {
+  if (st.sel === null) return [];
+  return st.legal.filter(m => m.from === st.sel && st.prefix.every((s, i) => m.path[i] === s));
+}
+function nextSquares() {
+  const s = new Set();
+  candidates().forEach(m => { if (m.path.length > st.prefix.length) s.add(m.path[st.prefix.length]); });
+  return s;
+}
+function completeMove() { return candidates().find(m => m.path.length === st.prefix.length) || null; }
+
+function squareAt(ev) {
+  const r = svg.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * 8, y = (ev.clientY - r.top) / r.height * 8;
+  if (x < 0 || y < 0 || x >= 8 || y >= 8) return -1;
+  return (7 - Math.floor(y)) * 8 + Math.floor(x);
+}
+svg.addEventListener('click', ev => {
+  if (!st.started || st.over) return;
+  const sq = squareAt(ev); if (sq < 0) return;
+  const p = rules.board[sq];
+  const side = rules.side;
+  if (st.sel !== null) {
+    const nexts = nextSquares();
+    if (nexts.has(sq)) {
+      st.prefix.push(sq);
+      const done = completeMove();
+      if (done) { doMove(done); return; }
+      render(); return;
+    }
+    if (st.prefix.length) {
+      if (sq === st.sel || (p * side > 0)) { st.prefix = []; }
+      else return render();
+    }
+    if (sq === st.sel) { st.sel = null; st.prefix = []; render(); return; }
+  }
+  if (p * side > 0 && st.legal.some(m => m.from === sq)) { st.sel = sq; st.prefix = []; }
+  else st.sel = null;
+  render();
+});
+
+function rememberLatest() {
+  const i = st.latest;
+  if (!i || !i.lk || !i.best || i.nMoves < 2) return;
+  const mate = Math.abs(i.score) > D.MATE_TH;
+  if (i.depth >= 10 || mate) memAdd([i.lk[0], i.lk[1], i.score, mate ? Math.max(i.depth, 24) : i.depth, i.bestKey]);
+}
+function doMove(m) {
+  if (rules.side === 1 && st.thinking) rememberLatest(); // jogou antes do fim: guarda o que já foi calculado
+  noteMove(m);
+  game.play(m);
+  st.sel = null; st.prefix = [];
+  onPosition();
+}
+
+// ---------- fluxo da partida ----------
+function onPosition() {
+  sync();
+  st.legal = rules.legalMoves(false);
+  const s = rules.status();
+  st.over = s.over ? s : null;
+  st.arrowShown = false; st.arrowMove = null; st.latest = null; st.shownKey = 0;
+  st.turnStart = performance.now(); st.clockZero = false;
+  updatePanel();
+  startThinking();
+  if (st.over) { startLearning(); saveGame(); }
+  render();
+}
+
+// análise pós-partida: revê todas as posições da partida, do fim para o começo, e guarda na memória
+function startLearning() {
+  if (!backend || game.moves.length < 2) return;
+  const all = game.moves.slice(), list = [];
+  for (let k = all.length - 1; k >= 0; k--) { game.moves = all.slice(0, k); game.sync(); list.push(game.snapshot()); }
+  game.moves = all; game.sync();
+  const n = backend.n, id = ++st.searchId;
+  st.learn = { id, total: list.length, done: 0, added: 0 };
+  backend.halt(); backend.post(() => ({ cmd: 'stop' }));
+  const sh = backend.shared; // juntos: todos na mesma posição, do fim para o começo, para o que se aprende no fim subir a partida inteira
+  backend.post(k => ({ cmd: 'analyze', id, gen: backend.gen, helper: sh && k > 0, timeMs: sh ? LEARN_MS / n : LEARN_MS, positions: sh ? list : list.filter((_, i) => i % n === k) }));
+  showLearn();
+}
+function showLearn() {
+  const L = st.learn, el = $('learnv');
+  if (!L) { el.textContent = ''; return; }
+  el.textContent = L.done >= L.total ? `· partida aprendida (+${L.added})` : `· aprendendo com a partida ${L.done}/${L.total}…`;
+}
+
+function ponder(s, ms) { const id = st.searchId; backend.post(() => ({ cmd: 'go', id, gen: backend.gen, ponder: true, board: s.board, side: s.side, kc: s.kc, hist: s.hist, ply: s.ply, timeMs: ms })); }
+function showReady() {
+  const r = $('ready'); r.classList.toggle('on', !!st.ready); $('fB').classList.toggle('ok', !!st.ready);
+  if (st.ready) r.textContent = `✓ pode jogar (${(st.readyMs / 1000).toFixed(1).replace('.', ',')} s)`;
+}
+// lance confirmado: trava a seta (verde) e usa o tempo que sobrar para já estudar a resposta das vermelhas
+function setReady() {
+  if (st.ready || !st.latest || !st.latest.best) return;
+  const best = st.latest.best;
+  st.ready = true; st.readyMs = performance.now() - st.turnStart; st.thinking = false;
+  backend.halt(); backend.post(() => ({ cmd: 'stop' }));
+  showEngineLine(st.latest, true); rememberLatest(); showReady();
+  st.arrowShown = true; st.arrowMove = best; st.shownKey = st.latest.bestKey; render();
+  const m = rules.legalMoves(false).find(x => x.from === best.from && x.to === best.to && x.path.join() === best.path.join() && x.caps.join() === best.caps.join());
+  if (m && game.play(m)) { const s = snapshot(), over = rules.status().over; game.undo(); if (!over) ponder(s, 20000); }
+}
+// confirma quando o lance se manteve por vários níveis de profundidade sem a nota cair
+function checkReady(i) {
+  const s = st.stab, n = backend.n;
+  if (i.depth >= READY_KNOWN && i.nodes <= 1.5e5) s.known = true;
+  if (!s.depth && i.depth >= READY_KNOWN) s.key = i.bestKey, s.from = i.depth - READY_STABLE; // primeira notícia já funda: posição conhecida (livro ou memória)
+  if (i.depth !== s.depth) { s.drop = s.depth ? s.score - i.score : 0; s.score = i.score; s.depth = i.depth; if (i.bestKey !== s.key) { s.key = i.bestKey; s.from = i.depth; } }
+  else if (i.bestKey !== s.key) { s.key = i.bestKey; s.from = i.depth; }
+  // memória compartilhada: vale a contagem do próprio núcleo mais fundo; dividida: a do conjunto
+  const own = i.stable || 0, stable = backend.shared ? own : i.depth >= READY_KNOWN ? Math.max(own, i.depth - s.from) : i.depth - s.from, drop = backend.shared ? i.drop : s.drop;
+  if (i.nMoves === 1 || (i.score > D.MATE_TH && i.depth >= ARROW_MIN_DEPTH)) return true; // lance único ou vitória provada
+  if (i.depth < ARROW_MIN_DEPTH || drop > READY_DROP) return false;
+  if (stable >= READY_STABLE) return i.depth >= (s.known ? READY_KNOWN : READY_DEEP) || i.nodes >= READY_NODES * (n + 1) / 2;
+  return stable >= 2 && performance.now() - st.turnStart >= READY_SOFT_MS;
+}
+function startThinking() {
+  st.searchId++;
+  st.wInfo = []; st.wDone = []; st.ready = false; st.stab = { key: 0, from: 0, depth: 0, score: 0, drop: 0 }; showReady();
+  const ln = $('eng'); if (ln.textContent.endsWith(' …')) ln.textContent = ln.textContent.slice(0, -2);
+  if (!backend) return;
+  backend.halt(); backend.post(() => ({ cmd: 'stop' }));
+  if (!st.started || st.over) { st.thinking = false; return; }
+  const snap = snapshot(), id = st.searchId, n = backend.n;
+  if (snap.side === 1) {
+    st.thinking = true;
+    backend.post(k => ({ cmd: 'go', id, gen: backend.gen, board: snap.board, side: snap.side, kc: snap.kc, hist: snap.hist, ply: snap.ply, timeMs: TURN_MS_B, split: n > 1 && !backend.shared ? { k, n } : null }));
+  } else {
+    st.thinking = false; // pondera no tempo das vermelhas (só enche as tabelas; não mostra nada)
+    ponder(snap, 60000);
+  }
+}
+function restartThinking() { startThinking(); }
+
+function onEngine(k, m) {
+  if (m.type === 'analyzed' || m.type === 'analyzeDone') {
+    if (!st.learn || m.id !== st.learn.id) return;
+    if (m.type === 'analyzed') { st.learn.done++; if (m.entry) { const before = mem.size; memAdd(m.entry); if (mem.size > before) st.learn.added++; } }
+    showLearn(); return;
+  }
+  if (m.id !== st.searchId || rules.side !== 1 || st.over || st.ready) return;
+  if (m.type !== 'info' && m.type !== 'done') return;
+  st.wInfo[k] = m.info;
+  if (m.type === 'done') st.wDone[k] = true;
+  // combina: com raiz dividida, maior nota entre os workers (cada um vê só a sua parte dos lances)
+  let best = null, nodes = 0, nps = 0, depth = 99; const sh = backend && backend.shared;
+  const allDone = st.wInfo.length && st.wInfo.every((_, j) => st.wDone[j]);
+  for (let j = 0; j < st.wInfo.length; j++) {
+    const i = st.wInfo[j]; if (!i) continue;
+    nodes += i.nodes; nps += i.nps;
+    if (!i.best) continue;
+    if (!st.wDone[j] || allDone) depth = Math.min(depth, i.depth); // parte já resolvida não segura a profundidade das outras
+    if (!best || (sh ? i.depth > best.depth : i.score > best.score)) best = i; // compartilhada: vale quem foi mais fundo
+  }
+  const n = backend ? backend.n : 1;
+  let done = 0; for (let j = 0; j < n; j++) if (st.wDone[j]) done++;
+  if (done === n) { st.thinking = false; }
+  if (!best) return;
+  st.latest = Object.assign({}, best, { nodes, nps, depth: depth === 99 || sh ? best.depth : depth });
+  const heard = st.wInfo.filter(Boolean).length === n, won = best.score > D.MATE_TH;
+  if (done === n || (heard && checkReady(st.latest)) || (won && st.wDone[st.wInfo.indexOf(best)])) return setReady();
+  showEngineLine(st.latest, false);
+  maybeArrow();
+}
+function maybeArrow() {
+  const inf = st.latest; if (!inf || !inf.best) return;
+  const el = performance.now() - st.turnStart;
+  if (st.ready) return;
+  if (st.started && !st.over && st.thinking && (el >= READY_MAX_MS || (el >= READY_SOFT_MS && checkReady(inf)))) return setReady();
+  if (!st.arrowShown && (inf.depth >= ARROW_MIN_DEPTH || el >= ARROW_MAX_WAIT_MS || inf.nMoves === 1)) {
+    st.arrowShown = true; st.arrowMove = inf.best; st.shownKey = inf.bestKey; render();
+  } else if (st.arrowShown && inf.bestKey !== st.shownKey) {
+    st.arrowMove = inf.best; st.shownKey = inf.bestKey; st.pulse = true; render();
+    const c = $('changed'); c.classList.add('on'); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 1000);
+  }
+}
+function fmtScore(s) {
+  if (Math.abs(s) > D.MATE_TH) { const n = D.WIN - Math.abs(s); if (n > 500) return s > 0 ? 'final ganho' : 'final perdido'; return (s > 0 ? 'vence' : 'perde') + ' em ' + n; }
+  return (s >= 0 ? '+' : '') + (s / 100).toFixed(2);
+}
+function showEngineLine(i, done) {
+  const sh_ = backend && backend.shared;
+  const nps = i.nps >= 1e6 ? (i.nps / 1e6).toFixed(2) + ' M' : Math.round(i.nps / 1000) + ' k';
+  $('eng').textContent = (i.nMoves === 1 ? 'lance único' : `prof ${i.depth}`) + ` · ${nps}nós/s · ${D.moveStr(i.best)} · ${fmtScore(i.score)} · ${backend ? backend.n : 1} núcleo${backend && backend.n > 1 ? 's' : ''}${sh_ ? ' juntos' : ''} · ${i.kind === 'wasm' ? 'rede neural' : 'motor antigo'}${workerMode === 'worker' ? '' : ' (thread principal)'}` + (done ? '' : ' …');
+}
+
+function pts() { const b = rules.board, c = [0, 0], d = [0, 0]; for (let i = 0; i < 64; i++) { const p = b[i]; if (!p) continue; const s = p > 0 ? 0 : 1; c[s]++; if (p === 2 || p === -2) d[s]++; } const f = k => c[k] + (d[k] ? ` (${d[k]} dama${d[k] > 1 ? 's' : ''})` : ''); return [f(0), f(1)]; }
+// contagem dos empates da regra oficial, em lances completos (um de cada lado)
+function drawText() {
+  const s = rules.status(), n = x => Math.floor(x / 2); if (s.over) return '—';
+  if (s.short) return `final de 5 lances: ${n(s.kc)}/5`;
+  if (s.diag) return `3 damas x 1 na grande diagonal: ${n(s.kd)}/5`;
+  return `lances só de dama: ${n(s.kc)}/20`;
+}
+function updatePanel() {
+  const [pb, pr] = pts();
+  $('ptsB').textContent = pb; $('ptsR').textContent = pr; $('kcv').textContent = drawText();
+  const msg = $('msg'), end = $('endMsg');
+  msg.classList.remove('cap');
+  if (!st.started) { msg.textContent = 'Escolha quem começa.'; end.classList.remove('on'); return; }
+  if (st.over) {
+    const w = st.over.winner === 1 ? 'Pretas vencem' : st.over.winner === -1 ? 'Vermelhas vencem' : 'Empate';
+    const why = { 'sem lance': 'adversário sem lance', 'sem peças': 'adversário sem peças', 'só damas': '20 lances só de dama', 'repetição': 'mesma posição 3 vezes', 'final de 5 lances': 'final de 5 lances', '3 damas x 1': '3 damas contra 1 na grande diagonal, 5 lances' }[st.over.reason] || st.over.reason;
+    end.textContent = `${w} — ${why}`; end.classList.add('on');
+    msg.textContent = 'Fim de partida.';
+    return;
+  }
+  end.classList.remove('on');
+  const who = rules.side === 1 ? 'Vez das pretas' : 'Vez das vermelhas';
+  if (st.legal.length && st.legal[0].caps.length) { msg.textContent = who + ' — captura obrigatória'; msg.classList.add('cap'); }
+  else msg.textContent = who;
+}
+
+// ---------- relógio ----------
+function tick() {
+  const now = performance.now();
+  let tb = TURN_MS_B, tr = TURN_MS_R;
+  const active = st.started && !st.over;
+  if (active) {
+    const left = Math.max(0, (rules.side === 1 ? TURN_MS_B : TURN_MS_R) - (now - st.turnStart));
+    if (rules.side === 1) tb = left; else tr = left;
+    if (left === 0) st.clockZero = true;
+    if (rules.side === 1) maybeArrow();
+  }
+  $('tB').textContent = (tb / 1000).toFixed(1); $('tR').textContent = (tr / 1000).toFixed(1);
+  $('fBt').textContent = Math.ceil(tb / 1000); $('fRt').textContent = Math.ceil(tr / 1000);
+  const bOn = active && rules.side === 1, rOn = active && rules.side === -1;
+  $('clkB').classList.toggle('active', bOn); $('clkR').classList.toggle('active', rOn);
+  $('fB').classList.toggle('active', bOn); $('fR').classList.toggle('active', rOn);
+  const z = active && st.clockZero;
+  $('clkB').classList.toggle('zero', z && bOn); $('clkR').classList.toggle('zero', z && rOn);
+  $('fB').classList.toggle('zero', z && bOn); $('fR').classList.toggle('zero', z && rOn);
+  requestAnimationFrame(tick);
+}
+
+// ---------- registro das partidas (para revisar os erros depois) ----------
+// Em cada lance das pretas guarda a sugestão do motor, a nota, a profundidade e o tempo usado.
+const LOG_KEY = 'damabr.partidas.v1', LOG_MAX = 30;
+st.notes = []; st.gameId = Date.now();
+function noteMove(m) {
+  const n = { m: D.moveStr(m), c: rules.side === 1 ? 'P' : 'V', t: Math.round((performance.now() - st.turnStart) / 100) / 10 };
+  const i = st.latest;
+  if (rules.side === 1 && i && i.best) { n.s = D.moveStr(i.best); n.sc = i.score; n.d = i.depth; }
+  st.notes[game.moves.length] = n;
+}
+function loadGames() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { return []; } }
+function gameRecord() {
+  const o = st.over;
+  return { id: st.gameId, first: game.startSide, start: Array.from(game.startBoard), notes: st.notes.slice(0, game.moves.length),
+    result: o ? { w: o.winner, r: o.reason, n: pts() } : null };
+}
+function saveGame() {
+  if (!game.moves.length) return;
+  const all = loadGames().filter(g => g.id !== st.gameId); all.push(gameRecord());
+  while (all.length > LOG_MAX) all.shift();
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(all)); } catch (e) {}
+}
+function gameText(g) {
+  const dt = new Date(g.id), p2 = x => String(x).padStart(2, '0');
+  const L = [`Damas Brasileiras — partida de ${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}/${dt.getFullYear()} ${p2(dt.getHours())}:${p2(dt.getMinutes())}, começam as ${g.first === 1 ? 'pretas' : 'vermelhas'}`];
+  const ini = D.initialBoard(); let same = true; for (let q = 0; q < 64; q++) if (ini[q] !== g.start[q]) same = false;
+  if (!same) { const w = []; for (let q = 0; q < 64; q++) if (g.start[q]) w.push(D.sqName(q) + ':' + g.start[q]); L.push('início: ' + w.join(' ')); }
+  g.notes.forEach((n, k) => {
+    if (!n) return;
+    let x = `${k + 1}. ${n.c === 'P' ? 'Pretas' : 'Vermelhas'} ${n.m} (${n.t}s)`;
+    if (n.s) x += n.s === n.m ? ` = sugestão, nota ${fmtScore(n.sc)}, prof ${n.d}` : ` ≠ sugestão ${n.s}, nota ${fmtScore(n.sc)}, prof ${n.d}`;
+    L.push(x);
+  });
+  const r = g.result;
+  L.push(r ? `Resultado: ${r.w === 1 ? 'pretas vencem' : r.w === -1 ? 'vermelhas vencem' : 'empate'} (${r.r}) · ${r.n[0]} × ${r.n[1]}` : 'Partida em andamento');
+  return L.join('\n');
+}
+function showLog(title, text) {
+  $('logTitle').textContent = title; $('logTxt').value = text;
+  $('logHint').textContent = 'Copie e cole na conversa com o Claude para ele analisar onde o motor errou.';
+  $('logBox').classList.add('on');
+}
+$('btnLog').onclick = () => { if (!game.moves.length) { $('msg').textContent = 'Ainda não há lances nesta partida.'; return; } showLog('Partida atual', gameText(gameRecord())); };
+$('btnLogs').onclick = () => {
+  const all = loadGames();
+  showLog(`Partidas salvas (${all.length})`, all.length ? all.slice().reverse().map(gameText).join('\n\n') : 'Nenhuma partida terminada ainda.');
+};
+$('logCopy').onclick = () => {
+  const t = $('logTxt'), done = ok => { $('logHint').textContent = ok ? 'Copiado ✓ — agora é só colar na conversa.' : 'Selecione o texto e copie manualmente.'; };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t.value).then(() => done(true), () => { t.select(); try { done(document.execCommand('copy')); } catch (e) { done(false); } }); return; } } catch (e) {}
+  t.focus(); t.select(); try { done(document.execCommand('copy')); } catch (e) { done(false); }
+};
+$('logClose').onclick = () => $('logBox').classList.remove('on');
+
+// ---------- botões ----------
+function undo() {
+  if (!game.moves.length) return;
+  game.undo(); st.notes.length = game.moves.length; st.sel = null; st.prefix = [];
+  onPosition();
+}
+$('btnUndo').onclick = undo; $('btnUndoFs').onclick = undo;
+$('btnNew').onclick = () => { $('overlay').classList.add('on'); };
+function start(side) {
+  prefs.first = side; savePrefs();
+  $('overlay').classList.remove('on');
+  game.reset(side); st.started = true; st.sel = null; st.prefix = [];
+  st.notes = []; st.gameId = Date.now();
+  $('eng').textContent = '—';
+  onPosition();
+}
+$('startB').onclick = () => start(1); $('startR').onclick = () => start(-1);
+$('btnTheme').onclick = () => { prefs.dark = !prefs.dark; document.documentElement.classList.toggle('dark', prefs.dark); savePrefs(); };
+
+// tela cheia
+function fitBoard() {
+  if (!document.body.classList.contains('fs')) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const bs = Math.floor(Math.min(vw, vh - 46));
+  document.documentElement.style.setProperty('--bs', bs + 'px');
+}
+function enterFs() {
+  document.body.classList.add('fs'); fitBoard();
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+}
+function exitFs() {
+  document.body.classList.remove('fs');
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
+}
+$('btnFs').onclick = enterFs; $('btnFsExit').onclick = exitFs;
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs') && st._wasFs) exitFs(); st._wasFs = !!document.fullscreenElement; fitBoard(); });
+window.addEventListener('resize', fitBoard);
+
+// ---------- início ----------
+backend = makeBackend(onEngine);
+$('memv').textContent = mem.size;
+game.reset(prefs.first === -1 ? -1 : 1);
+st.legal = rules.legalMoves(false);
+render(); updatePanel();
+$('overlay').classList.add('on');
+requestAnimationFrame(tick);
+function loadPosition(board, side) { // usado nos testes automáticos
+  game.startBoard = Int8Array.from(board); game.startSide = side; game.moves = []; st.notes = []; st.gameId = Date.now();
+  st.started = true; st.sel = null; st.prefix = []; $('overlay').classList.remove('on'); onPosition();
+}
+window.__dama = { st, game, rules, loadPosition, doMove, mem, gameText, gameRecord, loadGames, refresh: () => onPosition(), get backend() { return backend; }, get mode() { return workerMode; } };
+})();
+</script>
+</body>
+</html>
