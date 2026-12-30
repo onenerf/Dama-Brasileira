@@ -3,3 +3,6 @@ train
 tbgen
 node_modules/
 dados/
+redes/
+logs/ciclo.txt
+*.tmp
