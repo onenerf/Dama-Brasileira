@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#1d1f23">
 <title>Damas Brasileiras — motor sugere as pretas</title>
 <meta name="claude:search" content="Tabuleiro de damas brasileiras (regras oficiais, 64 casas) para celular em que a pessoa joga com as duas cores. Um motor forte com rede neural sugere, com uma seta, o melhor lance das pretas e avisa quando já pode jogar. Dama voadora, lei da maioria, empates por 20 lances de dama, 3 repetições e finais de 5 lances.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzBhOWE0OCIvPjxwYXRoIGQ9Ik0yNTYgNjIgNDYwIDI1NiAyNTYgNDUwIDUyIDI1NnoiIGZpbGw9IiNmZmQ5MWYiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNjYiIHI9IjEyMiIgZmlsbD0iIzBiMWM1NSIvPjxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTIyIiBmaWxsPSIjMWMzZjllIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMjU2IiByPSIxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzVmODJkZCIgc3Ryb2tlLXdpZHRoPSI3Ii8+PHBhdGggZD0iTTE5NiAzMDAgMTg2IDIxNGwzOCAzMCAzMi01MiAzMiA1MiAzOC0zMC0xMCA4NnoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTIwMCAzMThoMTEyIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==">
 <style>
 :root{
   --bg:#f4f1ea; --fg:#1d1f23; --muted:#6b6f76; --panel:#ffffff; --line:#ddd6c8;
@@ -23,6 +24,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15px/1.35
 #app{max-width:520px;margin:0 auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 button svg{display:block;margin:auto}
 header{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+header .logo{width:34px;height:34px;border-radius:8px;flex:none}
 header h1{font-size:17px;margin:0;flex:1;font-weight:650;letter-spacing:.2px}
 button{font:inherit;color:var(--btnfg);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
 button:active{filter:brightness(.92)}
@@ -82,6 +84,7 @@ body.fs #board{border-radius:0}
 <body>
 <div id="app">
   <header>
+    <svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0a9a48"/><path d="M256 62 460 256 256 450 52 256z" fill="#ffd91f"/><circle cx="256" cy="266" r="122" fill="#0b1c55"/><circle cx="256" cy="256" r="122" fill="#1c3f9e"/><circle cx="256" cy="256" r="100" fill="none" stroke="#5f82dd" stroke-width="7"/><path d="M196 300 186 214l38 30 32-52 32 52 38-30-10 86z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M200 318h112" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
     <h1>Damas Brasileiras</h1>
     <button id="btnTheme" title="Tema claro/escuro" aria-label="Tema"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     <button id="btnFs" title="Tela cheia" aria-label="Tela cheia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
