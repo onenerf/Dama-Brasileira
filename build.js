@@ -14,7 +14,7 @@ html = html.replace('/*__SEED__*/[]', () => seed).replace('/*__ENGINE__*/', () =
 fs.writeFileSync(__dirname + '/index.html', html);
 console.log('index.html', html.length, 'bytes');
 // versão instalável (PWA): manifesto + service worker para uso sem internet
-let pwa = html.replace('</title>', '</title>\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-192.png">')
+let pwa = html.replace('</title>', '</title>\n<link rel="manifest" href="damas-brasil.webmanifest">\n<link rel="apple-touch-icon" href="damas-brasil-192.png">')
   .replace('</body>', '<script>try{if(\'serviceWorker\' in navigator&&(location.protocol===\'https:\'||location.hostname===\'localhost\')){navigator.serviceWorker.register(\'sw.js\').catch(function(){});var rl=function(){try{if(!window.crossOriginIsolated&&!sessionStorage.getItem(\'damabr.rl\')&&!(window.__dama&&window.__dama.st.started)){sessionStorage.setItem(\'damabr.rl\',\'1\');location.reload()}}catch(e){}};if(navigator.serviceWorker.controller)rl();else navigator.serviceWorker.addEventListener(\'controllerchange\',rl)}}catch(e){}</script>\n</body>');
 fs.writeFileSync(__dirname + '/docs/index.html', pwa);
 console.log('docs/index.html', pwa.length, 'bytes');
