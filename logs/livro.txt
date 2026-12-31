@@ -1,0 +1,16 @@
+650 posições, nota inicial 1, prof. do livro 6, 66s
+1335 posições, nota inicial 1, prof. do livro 6, 131s
+2021 posições, nota inicial 1, prof. do livro 8, 197s
+2734 posições, nota inicial 1, prof. do livro 10, 261s
+3331 posições, nota inicial 0, prof. do livro 10, 322s
+4074 posições, nota inicial 0, prof. do livro 11, 387s
+4784 posições, nota inicial 0, prof. do livro 11, 449s
+5458 posições, nota inicial 0, prof. do livro 11, 513s
+6171 posições, nota inicial 0, prof. do livro 11, 574s
+6893 posições, nota inicial 0, prof. do livro 11, 639s
+7584 posições, nota inicial 0, prof. do livro 11, 701s
+8317 posições, nota inicial 0, prof. do livro 11, 767s
+9015 posições, nota inicial 0, prof. do livro 11, 827s
+9753 posições, nota inicial 0, prof. do livro 11, 892s
+10008 posições, nota inicial 0, prof. do livro 12, 922s
+14726 entradas, profundidade média 19.0, 922s
