@@ -121,7 +121,10 @@ static void *book_thread(void *x) {
   for (;;) {
     pthread_mutex_lock(a->mu); int i = (*a->next)++; pthread_mutex_unlock(a->mu); if (i >= a->njob) return 0;
     BN *b = &a->n[a->job[i]]; e->hp = 0; set_root(e, &b->p, b->ply); start_search(e, 0, a->nodes, 60, 0, 1);
-    if (e->n == 0) { b->sc = -WIN; b->dep = 60; b->open = 0; } else if (e->n == 1) { b->bm = e->mv[MAXPLY][0]; b->sc = INF_; } else { step_search(e, 0); b->sc = e->score; b->dep = e->done; b->bm = e->mv[MAXPLY][0]; }
+    if (e->n == 0) { b->sc = -WIN; b->dep = 60; b->open = 0; } else if (e->n == 1) { // lance único: segue a sequência forçada até haver escolha (sem nota, o lance do adversário que leva até aqui sumiria da conta)
+      b->bm = e->mv[MAXPLY][0]; Pos p = b->p; int l = 0, w = 0; while (e->n == 1 && l < 30) { Pos q; make(&p, &e->mv[MAXPLY][0], &q); p = q; l++; e->hp = 0; set_root(e, &p, b->ply + l); if (game_over(e, &w)) break; start_search(e, 0, a->nodes, 60, 0, 1); }
+      int s, d; if (game_over(e, &w)) { s = !w ? 0 : (w > 0) == (p.side == 0) ? WIN : -WIN; d = 60; } else { step_search(e, 0); s = e->score; d = e->done; if (e->n == 1) d = 0; }
+      b->sc = l & 1 ? -s : s; b->dep = d + l; } else { step_search(e, 0); b->sc = e->score; b->dep = e->done; b->bm = e->mv[MAXPLY][0]; }
   }
 }
 static int book_key(const Move *m) { return (int)((u32)(m->from | m->to << 5 | m->promo << 10) | ((m->cap * 0x9E3779B1u) >> 12) << 11); }
