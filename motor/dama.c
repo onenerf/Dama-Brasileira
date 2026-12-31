@@ -431,7 +431,7 @@ static int search(Engine *e, int alpha, int beta, int depth, int ply, int pv, in
 
 // ---------- raiz ----------
 void eng_defaults(Engine *e) {
-  static const int d[NPAR] = {[P_LMR_A] = 41, [P_LMR_B] = 247, [P_IIR] = 0, [P_REP2] = 1, [P_HISTR] = 19, [P_LMR_PV] = 497, [P_SE_M] = 10, [P_CH] = 1, [P_PC_R] = 2, [P_PC_M] = 40, [P_RFP_D] = 6, [P_RFP_M] = 28, [P_FUT_D] = 3, [P_FUT_M] = 40, [P_ASP] = 11, [P_SE] = 6, [P_NEG] = 1, [P_LMRT] = 433, [P_RAZ] = 55, [P_HB] = 17, [P_TB] = 1, [P_LCUT] = 457, [P_LIMP] = 390, [P_LKIL] = 1057, [P_SE_D] = 3};
+  static const int d[NPAR] = {[P_LMR_A] = 55, [P_LMR_B] = 236, [P_IIR] = 0, [P_REP2] = 1, [P_HISTR] = 10, [P_LMR_PV] = 396, [P_SE_M] = 8, [P_CH] = 1, [P_PC_R] = 2, [P_PC_M] = 40, [P_RFP_D] = 6, [P_RFP_M] = 25, [P_FUT_D] = 3, [P_FUT_M] = 45, [P_ASP] = 9, [P_SE] = 6, [P_NEG] = 1, [P_LMRT] = 475, [P_RAZ] = 55, [P_HB] = 23, [P_TB] = 1, [P_LCUT] = 418, [P_LIMP] = 562, [P_LKIL] = 1302, [P_SE_D] = 3};
   for (int i = 0; i < NPAR; i++) e->par[i] = d[i];
 }
 void set_root(Engine *e, const Pos *p, int gply) { e->pos[0] = *p; e->pos[0].key = pos_key(p); e->gply = gply; e->accOk[0] = 0; e->hk[e->hp++] = e->pos[0].key; }
