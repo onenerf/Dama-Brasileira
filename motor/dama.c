@@ -66,7 +66,7 @@ u64 pos_key(const Pos *p) {
   return h;
 }
 u64 learn_key(const Pos *p) { return p->key ^ KCX[kci(p)]; }
-void initial(Pos *p, int side) { p->c[0] = 0xFFF; p->c[1] = 0xFFF00000u; p->k = 0; p->side = side; p->kc = 0; p->key = pos_key(p); }
+void initial(Pos *p, int side) { p->c[0] = 0xFFF; p->c[1] = 0xFFF00000u; p->k = 0; p->side = side; p->kc = p->kd = 0; p->key = pos_key(p); }
 
 // ---------- lances ----------
 static inline int king_dir(u32 occ, u32 opp, int s, int d) { // casa inimiga capturável na direção d, ou -1

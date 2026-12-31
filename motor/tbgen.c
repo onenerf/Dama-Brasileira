@@ -49,7 +49,7 @@ int main(int c, char **v) {
   mc = malloc(sizeof(MC) * 1000000ul);
   for (int n = 2; n <= N; n++) for (int m = 0; m <= n; m++) for (int a = 0; a <= m; a++) for (int b = 0; b <= n - m; b++) { int cc = m - a, d = n - m - b; if (!(a + b) || !(cc + d) || TBT[a][b][cc][d]) continue;
     int same = a == cc && b == d; int k0[4] = {a, b, cc, d}, k1[4] = {cc, d, a, b}; memcpy(K[0], k0, 16); memcpy(K[1], k1, 16); u32 sz = tb_size(a, b, cc, d);
-    S5 = b && d && m <= 2 && n - m <= 2 && !(a && cc);
+    S5 = b && d && a + b <= 2 && cc + d <= 2 && !(a && cc); // igual a short_end: até 2 peças de cada lado
     u8 *F[2]; for (int s = 0; s < 2; s++) { if (s && same) { F[1] = F[0]; V[0][1] = V[0][0]; V[1][1] = V[1][0]; CV[1] = CV[0]; DT[1] = DT[0]; } else { F[s] = malloc(sz); memset(F[s], 0, sz); V[0][s] = malloc(sz); V[1][s] = malloc(sz); CV[s] = malloc(sz); DT[s] = F[s]; } }
     TBT[a][b][cc][d] = F[0]; TBT[cc][d][a][b] = F[1];
     for (int A = 6 * m; A >= 0; A--) { nmc = 0; for (int s = 0; s < (same ? 1 : 2); s++) for (int i = 0; i < nsub[K[s][0]]; i++) { u32 mm = sub[K[s][0]][i]; if (mm >> 28) continue; for (int j = 0; j < nsub[K[s][2]]; j++) { u32 om = sub[K[s][2]][j]; if ((om & 15) || (om & mm) || adv(mm, om) != A) continue; mc[nmc++] = (MC){mm, om, s}; } }

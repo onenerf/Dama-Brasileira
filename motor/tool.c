@@ -180,6 +180,7 @@ static void *sim_thread(void *x) {
       if (l < 19000) { if (l) lg[l++] = ' '; mvstr(&b, lg + l); l += strlen(lg + l); } hh = (hh ^ (b.from | b.to << 5 | (u64)b.cap << 10)) * 0x100000001B3ull + 7;
       Pos q; make(&p, &b, &q); p = q;
     }
+    if (!l) { fprintf(stderr, "partida %d sem lances: simulador com defeito\n", a->first + g); exit(3); }
     int res = !w ? 0 : (w > 0) == (cor == 0) ? 1 : -1;
     pthread_mutex_lock(a->mu); a->cnt[res + 1]++; a->hs[a->nh++] = hh; fprintf(a->out, "{\"adv\":\"%s\",\"jogo\":%d,\"motor\":\"%s\",\"sai\":\"%s\",\"resultado\":%d,\"lances\":\"%s\"}\n", a->nome, a->first + g, cor ? "vermelhas" : "pretas", sai ? "vermelhas" : "pretas", res, lg); if (res < 0) fflush(a->out); pthread_mutex_unlock(a->mu);
   }
