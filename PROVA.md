@@ -6,3 +6,20 @@
 - Sorteios 20000000 a 20001999, nunca usados nos ensaios.
 - Todas as partidas contam. Nenhuma é repetida ou descartada; as derrotas são publicadas. Partidas iguais entre si são informadas.
 - Comando: `./motor/campanha.sh dados/prova 20000000 2000`
+
+# Resultado (2026-12-31)
+
+| Adversário | Partidas | Diferentes | Vitórias | Empates | Derrotas |
+|---|---|---|---|---|---|
+| fraco | 2.000 | 1.595 | 1.798 | 202 | 0 |
+| medio | 2.000 | 1.938 | 1.573 | 427 | 0 |
+| forte | 2.000 | 1.950 | 1.370 | 630 | 0 |
+| antiga | 2.000 | 1.942 | 1.400 | 600 | 0 |
+| igual | 2.000 | 1.943 | 1.310 | 689 | **1** |
+| **Total** | **10.000** | 9.368 (soma por adversário) | **7.451** | **2.548** | **1** |
+
+- Todas as partidas foram refeitas com o motor de regras em JavaScript (`tests/confere_partidas.js`): lances legais e mesmo resultado em todas.
+- A derrota (jogo 20001705): com 200 mil posições por lance o motor errou a escolha entre duas capturas no lance 24 (`h6xf8`). Com 2,5 milhões de posições escolhe `h8xf6` e avalia a posição como igual.
+- Limites: o adversário começa com lances sorteados, o que o prejudica, e joga sem livro. O resultado não prova que o motor é imbatível.
+- Ensaios anteriores acharam e corrigiram três defeitos: nota errada no livro, tabela de finais errada em dama e 2 pedras x dama, e contador não zerado no simulador (partidas vazias contadas como empate).
+- Todas as partidas: `resultados/prova_10000_partidas.jsonl.gz`.

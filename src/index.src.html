@@ -202,7 +202,7 @@ function fallbackBackend(onMsg) {
 
 // ---------- memória de aprendizado (fica no aparelho, entre partidas) ----------
 // Cada entrada: [chave1, chave2, nota, profundidade, lance]. O motor consulta essa memória em toda a busca.
-const MEM_KEY = 'damabr.memoria.v1', MEM_MAX = 40000, LEARN_MS = 1500;
+const MEM_KEY = 'damabr.memoria.v2', MEM_MAX = 40000, LEARN_MS = 1500;
 const mem = new Map();
 (() => { try { const a = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); for (let i = 0; i + 4 < a.length; i += 5) mem.set(a[i] + ',' + a[i + 1], a.slice(i, i + 5)); } catch (e) {} })();
 // memória de fábrica: aberturas analisadas a fundo no computador (não substitui entradas mais profundas)

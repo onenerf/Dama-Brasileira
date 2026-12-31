@@ -1,0 +1,6 @@
+fraco: 2000 partidas (1595 diferentes) +1798 =202 -0  717s
+medio: 2000 partidas (1938 diferentes) +1573 =427 -0  828s
+forte: 2000 partidas (1950 diferentes) +1370 =630 -0  889s
+antiga: 2000 partidas (1942 diferentes) +1400 =600 -0  1422s
+igual: 2000 partidas (1943 diferentes) +1310 =689 -1  1381s
+FIM
