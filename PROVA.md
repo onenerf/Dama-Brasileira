@@ -23,3 +23,15 @@
 - Limites: o adversário começa com lances sorteados, o que o prejudica, e joga sem livro. O resultado não prova que o motor é imbatível.
 - Ensaios anteriores acharam e corrigiram três defeitos: nota errada no livro, tabela de finais errada em dama e 2 pedras x dama, e contador não zerado no simulador (partidas vazias contadas como empate).
 - Todas as partidas: `resultados/prova_10000_partidas.jsonl.gz`.
+
+# Testado e rejeitado: preferir posições com mais peças (2027-01-01)
+
+Ideia: diminuir os empates fazendo o motor evitar trocas quando os lances são quase iguais. 50 mil posições por lance, 1.600 partidas por linha, aberturas novas:
+
+| Intensidade | x 10 vezes mais fraco | x 3 vezes mais fraco | x igual |
+|---|---|---|---|
+| 0 (app) | +364 =1226 −10 | +131 =1449 −20 | +36 =1528 −36 |
+| 25 | +393 =1200 −7 | +131 =1447 −22 | +39 =1495 −66 |
+| 40 | +375 =1210 −15 | +112 =1460 −28 | +33 =1489 −78 |
+
+Não vence claramente mais e perde cerca do dobro contra um igual. O ganho do primeiro teste (173 → 225 vitórias em 800) não se repetiu. Código retirado (está no commit a2d8faa).

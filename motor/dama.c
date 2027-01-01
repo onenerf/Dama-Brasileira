@@ -274,11 +274,7 @@ int nn_eval(Engine *e, int ply) {
   for (int k = 0; k < NL2; k++) { i32 s = h[k] >> 8; s = s < 0 ? 0 : s > QA ? QA : s; out += s * n->l2[bk][k]; }
   return (int)(((long long)out * 42) >> 16); // logit*42: 100 = uma pedra na escala antiga
 }
-// gosto por complicar: as pretas (P_CT > 0) preferem, entre lances quase iguais, a posição com mais peças; empate vale 0
-static inline int ctv(const Engine *e, const Pos *p) { int c = e->par[P_CT]; return c ? (p->side ? -c : c) * POP(p->c[0] | p->c[1]) / 24 : 0; }
-static inline int ev0(Engine *e, int ply);
-static inline int ev(Engine *e, int ply) { return ev0(e, ply) + ctv(e, &e->pos[ply]); }
-static inline int ev0(Engine *e, int ply) {
+static inline int ev(Engine *e, int ply) {
   const Pos *p = &e->pos[ply]; if (!e->net) { int v = hc_eval(p); return v > 20000 ? 20000 : v < -20000 ? -20000 : v; }
   u64 key = p->key ^ KCX[kci(p)]; u32 i = (u32)key & (EC - 1), k = (u32)(key >> 32) | 1; if (e->ec[i].k == k) return e->ec[i].v;
   int v = nn_eval(e, ply); v = v > 20000 ? 20000 : v < -20000 ? -20000 : v; e->ec[i].k = k; e->ec[i].v = v; return v;
@@ -304,7 +300,7 @@ static int search(Engine *e, int alpha, int beta, int depth, int ply, int pv, in
   if (ply >= MAXPLY - 2) return ev(e, ply);
   u64 key = p->key ^ KCX[kci(p)];
   uint16_t excl = e->excl[ply];
-  if (e->lcount && depth > 0 && !excl) { int i = learn_probe(e, key); if (i >= 0 && e->ld[i] >= depth) { int s = e->ls[i]; return s > MATE_TH ? s - ply : s < -MATE_TH ? s + ply : s + ctv(e, p); } }
+  if (e->lcount && depth > 0 && !excl) { int i = learn_probe(e, key); if (i >= 0 && e->ld[i] >= depth) { int s = e->ls[i]; return s > MATE_TH ? s - ply : s < -MATE_TH ? s + ply : s; } }
   int cap = has_cap(p, p->side);
   if (!cap && TBD && P[P_TB] && !excl && POP(p->c[0] | p->c[1]) <= TB_MAX && p->c[0] && p->c[1]) { int n, v = tb_probe(p, &n); return v == 2 ? TBWIN - ply - n : v ? 0 : -TBWIN + ply + n; } // final resolvido (tabela), já contando as jogadas que faltam para o empate
   if (depth <= 0) {
