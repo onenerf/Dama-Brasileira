@@ -7,7 +7,7 @@
 #include <pthread.h>
 #include <math.h>
 #include <time.h>
-static const char *PN[NPAR] = {"RFP_D","RFP_M","PC_D","PC_M","LMR_A","LMR_B","LMP","FUT_M","IIR","SE","THREAT","ASP","REP2","HISTR","FUT_D","PC_R","KCKEY","LMR_PV","SE_M","CH","TM","TMN","TMC","TM2","CORR","CH2","SE2","NEG","NMP","RAZ","RFPT","HPR","LMRT","CAPX","PROX","TTPV","DEEP","CUTC","HB","LMRA","TB","TMD","TMH","LCUT","LIMP","LKIL","SE_D"};
+static const char *PN[NPAR] = {"RFP_D","RFP_M","PC_D","PC_M","LMR_A","LMR_B","LMP","FUT_M","IIR","SE","THREAT","ASP","REP2","HISTR","FUT_D","PC_R","KCKEY","LMR_PV","SE_M","CH","TM","TMN","TMC","TM2","CORR","CH2","SE2","NEG","NMP","RAZ","RFPT","HPR","LMRT","CAPX","PROX","TTPV","DEEP","CUTC","HB","LMRA","TB","TMD","TMH","LCUT","LIMP","LKIL","SE_D","CT"};
 static Engine *eng_new(int bits) {
   Engine *e = aligned_alloc(64, (sizeof(Engine) + 63) & ~63ul); memset(e, 0, sizeof *e);
   e->ttMask = (1u << bits) - 1; e->tt = aligned_alloc(64, sizeof(TTB) << bits); memset(e->tt, 0, sizeof(TTB) << bits); eng_defaults(e); return e;
@@ -62,15 +62,17 @@ static void *match_thread(void *x) {
     pthread_mutex_lock(a->mu); int t = (*a->next)++; pthread_mutex_unlock(a->mu); if (t >= a->pairs) break;
     u64 s = a->seed + t * 0x9E3779B97F4A7C15ull + 1234567; for (int i = 0; i < 20; i++) rn(&s);
     Pos st; int nOpen; // abertura ao acaso, equilibrada
+    int ct0 = e[0]->par[P_CT]; e[0]->par[P_CT] = 0; // a abertura é a mesma para todas as variantes
     for (;;) { initial(&st, rn(&s) & 1); nOpen = 6 + rn(&s) % 4; int ok = 1; Move m[MAXMOVES]; for (int i = 0; i < nOpen; i++) { int n = gen(&st, m); if (!n) { ok = 0; break; } Pos q; make(&st, &m[rn(&s) % n], &q); st = q; }
       if (!ok || has_cap(&st, st.side) || has_cap(&st, st.side ^ 1)) continue;
       eng_clear(e[0]); e[0]->hp = 0; set_root(e[0], &st, nOpen); start_search(e[0], 0, 60000, 60, 0, 1); step_search(e[0], 0); if (abs(e[0]->score) < 35) break; }
+    e[0]->par[P_CT] = ct0;
     for (int c = 0; c < 2; c++) { // c: cor do motor 0
-      eng_clear(e[0]); eng_clear(e[1]); Pos p = st; static __thread u64 hk[1100]; int nk = 0, w = 0;
+      eng_clear(e[0]); eng_clear(e[1]); for (int i = 0; i < 2; i++) { int z = abs(e[i]->par[P_CT]); e[i]->par[P_CT] = (i ^ c) ? -z : z; } Pos p = st; static __thread u64 hk[1100]; int nk = 0, w = 0;
       for (int ply = nOpen;; ply++) {
         memcpy(j->hk, hk, nk * 8); j->hp = nk; set_root(j, &p, ply); if (game_over(j, &w)) break;
         hk[nk++] = p.key; Move m[MAXMOVES]; int n = gen(&p, m); Move b = m[0];
-        if (n > 1) { int k = (p.side == c) ? 0 : 1; Engine *g = e[k]; memcpy(g->hk, hk, (nk - 1) * 8); g->hp = nk - 1; set_root(g, &p, ply); start_search(g, a->ms, g->par[P_TMC] ? (u64)g->par[P_TMC] * 1000 : a->nodes, 99, 0, 1); step_search(g, 0); b = g->mv[MAXPLY][0]; pthread_mutex_lock(a->mu); a->nn[k] += g->nodes; a->dep[k] += g->done; a->cnt[k]++; pthread_mutex_unlock(a->mu); }
+        if (n > 1) { int k = (p.side == c) ? 0 : 1; Engine *g = e[k]; memcpy(g->hk, hk, (nk - 1) * 8); g->hp = nk - 1; set_root(g, &p, ply); start_search(g, a->ms, g->par[P_TMC] ? (u64)g->par[P_TMC] * 1000 : a->nodes / (k && getenv("N2") ? atof(getenv("N2")) : 1), 99, 0, 1); step_search(g, 0); b = g->mv[MAXPLY][0]; pthread_mutex_lock(a->mu); a->nn[k] += g->nodes; a->dep[k] += g->done; a->cnt[k]++; pthread_mutex_unlock(a->mu); }
         Pos q; make(&p, &b, &q); p = q;
       }
       a->res[t * 2 + c] = c == 0 ? w : -w;
@@ -88,7 +90,7 @@ static double play_pair(Engine *e[2], Engine *j, u64 s, int nodes) { // pontos d
     if (!ok || has_cap(&st, st.side) || has_cap(&st, st.side ^ 1)) continue;
     eng_clear(e[0]); e[0]->hp = 0; set_root(e[0], &st, nOpen); start_search(e[0], 0, 20000, 60, 0, 1); step_search(e[0], 0); if (abs(e[0]->score) < 35) break; }
   for (int c = 0; c < 2; c++) {
-    eng_clear(e[0]); eng_clear(e[1]); Pos p = st; u64 hk[1100]; int nk = 0, w = 0;
+    eng_clear(e[0]); eng_clear(e[1]); for (int i = 0; i < 2; i++) { int z = abs(e[i]->par[P_CT]); e[i]->par[P_CT] = (i ^ c) ? -z : z; } Pos p = st; u64 hk[1100]; int nk = 0, w = 0;
     for (int ply = nOpen;; ply++) {
       memcpy(j->hk, hk, nk * 8); j->hp = nk; set_root(j, &p, ply); if (game_over(j, &w)) break;
       if (TBD && __builtin_popcount(p.c[0] | p.c[1]) <= TB_MAX && !has_cap(&p, p.side)) { int v = tb_probe(&p, &(int){0}); w = v == 1 ? 0 : (v == 2) == (p.side == 0) ? 1 : -1; break; }
